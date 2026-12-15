@@ -115,7 +115,14 @@ commit feat:/fix:/feat!: to main
   → release PR auto-merges once CI is green → tag vX.Y.Z + GitHub Release, and IN THE SAME
       run release.yml's `publish` job (gated on `releases_created`) builds the wheel and
       publishes to PyPI via trusted publishing.
+  → release.yml's `check-plugin-pin` job then calls plugin-pin-check.yml, which looks up
+      every `mcp-for-ocp-graphql==X.Y.Z` pin under plugins/ on PyPI. The same workflow runs
+      daily. A missing version opens one issue, and a passing run closes it.
 ```
+
+The marketplace serves the plugin from `main`, so users get the new pin when the release PR
+merges, before the publish. An open "Plugin pins a version of mcp-for-ocp-graphql that is
+not on PyPI" issue means plugin users cannot start the server: publish that version first.
 
 There is no separate `publish-pypi.yml` / `release: published` handoff — publish is a job
 in `release.yml`.

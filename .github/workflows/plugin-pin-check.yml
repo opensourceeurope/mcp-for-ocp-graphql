@@ -1,0 +1,91 @@
+name: Plugin pin check
+
+# The ose-ai marketplace serves plugins/oc-platform-api from main, so a
+# `mcp-for-ocp-graphql==X.Y.Z` pin that PyPI does not have breaks the plugin for every
+# user. This workflow checks every pin under plugins/ against PyPI daily, and release.yml
+# calls it after each publish. When a pinned version is missing, the workflow opens one
+# issue. When that issue is already open, the workflow comments on it only if the
+# missing versions change. A passing run closes the issue.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      attempts:
+        description: PyPI lookups per pinned version, 20 seconds apart
+        type: number
+        default: 1
+
+permissions: {}
+
+jobs:
+  check:
+    name: Check plugin pins against PyPI
+    runs-on: ubuntu-24.04
+    # Serialized so a scheduled run and a release run cannot both open an issue.
+    concurrency:
+      group: plugin-pin-check
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write # open, comment on, and close the pin issue
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE_TITLE: Plugin pins a version of mcp-for-ocp-graphql that is not on PyPI
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Check the pins against PyPI
+        id: check
+        env:
+          ATTEMPTS: ${{ inputs.attempts || 1 }}
+        run: |
+          set +e
+          python3 scripts/check_plugin_pin.py --attempts "$ATTEMPTS" --delay 20 --report "$RUNNER_TEMP/pin-report.md"
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Find the open issue
+        id: issue
+        run: |
+          number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "\"$ISSUE_TITLE\" in:title" --json number,title \
+            | jq -r --arg t "$ISSUE_TITLE" '[.[] | select(.title == $t)][0].number // empty')"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the issue
+        if: ${{ steps.check.outputs.code == '1' }}
+        env:
+          NUMBER: ${{ steps.issue.outputs.number }}
+        run: |
+          if [ -z "$NUMBER" ]; then
+            printf '\nFound by %s\n' "$RUN_URL" >> "$RUNNER_TEMP/pin-report.md"
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --body-file "$RUNNER_TEMP/pin-report.md"
+            exit 0
+          fi
+          gh issue view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json body,comments \
+            --jq '([.body] + [.comments[].body]) | join("\n")' > "$RUNNER_TEMP/thread.md"
+          if python3 -c 'import sys; r = lambda p: open(p).read().replace("\r", "").strip(); sys.exit(r(sys.argv[1]) not in r(sys.argv[2]))' \
+              "$RUNNER_TEMP/pin-report.md" "$RUNNER_TEMP/thread.md"; then
+            echo "Issue #$NUMBER already reports these versions."
+          else
+            printf '\nFound by %s\n' "$RUN_URL" >> "$RUNNER_TEMP/pin-report.md"
+            gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/pin-report.md"
+          fi
+
+      - name: Close the issue
+        if: ${{ steps.check.outputs.code == '0' && steps.issue.outputs.number != '' }}
+        env:
+          NUMBER: ${{ steps.issue.outputs.number }}
+        run: |
+          gh issue close "$NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --comment "PyPI has every pinned version, checked by ${RUN_URL}"
+
+      - name: Fail the job unless every pin is on PyPI
+        env:
+          CODE: ${{ steps.check.outputs.code }}
+        run: exit "$CODE"
