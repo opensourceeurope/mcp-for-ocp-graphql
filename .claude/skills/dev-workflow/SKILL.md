@@ -54,7 +54,9 @@ one branch to one directory, which git enforces.
 git push -u origin feat/<short-name>  # 2. push the branch
 # 3. open a PR
 # 4. CI must pass:
-#      - ci.yml: `uv run pytest` (the fast suite)
+#      - ci.yml: `uv run pytest` (the fast suite), and `build-check`: `uv build` plus the
+#        `twine check` of the publish action that release.yml pins. hatchling is pinned in
+#        [build-system] requires. Bump it only through the Dependabot PR that runs this check.
 #      - commitlint.yml: every commit is a conventional commit
 #      - security-audit.yml: zizmor (workflow supply-chain lint) + pip-audit
 #      (runs when .github/**, pyproject.toml, or uv.lock change)
