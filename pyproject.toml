@@ -23,7 +23,7 @@ mcp-for-ocp-graphql-http = "mcp_for_ocp_graphql.app_http:main"
 dev = ["pytest>=8"]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]

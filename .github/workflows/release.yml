@@ -17,10 +17,21 @@ name: Release
 #   3. protect main with the `commitlint` check required (so auto-merge holds for green),
 #   4. on pypi.org, point the trusted publisher for "mcp-for-ocp-graphql" at THIS file
 #      (release.yml). If you rename this file, update the PyPI trusted publisher.
+#
+# Recovery: when the publish job fails, re-running it reuses the workflow file of the
+# failed commit, so a fix to this file does not reach it. Dispatch this workflow from
+# main with the release tag instead (gh workflow run release.yml -f tag=vX.Y.Z). It
+# skips release-please and publishes the wheel built from that tag.
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to publish to PyPI, for example v0.15.0
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -31,6 +42,7 @@ concurrency:
 
 jobs:
   release-please:
+    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -91,7 +103,9 @@ jobs:
   # baked in via pyproject artifacts — and publishes to PyPI via trusted publishing (OIDC).
   publish:
     needs: release-please
-    if: ${{ needs.release-please.outputs.released == 'true' }}
+    # !cancelled(): on workflow_dispatch release-please is skipped, which would
+    # otherwise skip this job too. A dispatch publishes only from main.
+    if: ${{ !cancelled() && (needs.release-please.outputs.released == 'true' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -99,6 +113,8 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          # Empty on push, which checks out the merge commit that release-please tagged.
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
           persist-credentials: false
 
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
@@ -111,5 +127,27 @@ jobs:
       - name: Build wheel + sdist
         run: uv build
 
+      # v1.14.0 or later is required: hatchling writes Metadata-Version 2.5, which the
+      # twine 6.1.0 bundled in v1.13.0 rejects as an invalid distribution.
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  # A failed publish leaves the tag and the GitHub Release in place while PyPI stays on
+  # the previous version, and the plugin pin then points at a version uvx cannot install.
+  # Open an issue so the failure does not go unnoticed.
+  report-publish-failure:
+    needs: [release-please, publish]
+    if: ${{ failure() && needs.publish.result == 'failure' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue for the failed publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "PyPI publish failed for ${TAG}" \
+            --body "The publish job of ${RUN_URL} failed, so ${TAG} is not on PyPI. Fix the cause on main, then publish the tag with: gh workflow run release.yml -f tag=${TAG}"

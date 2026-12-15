@@ -54,7 +54,9 @@ one branch to one directory, which git enforces.
 git push -u origin feat/<short-name>  # 2. push the branch
 # 3. open a PR
 # 4. CI must pass:
-#      - ci.yml: `uv run pytest` (the fast suite)
+#      - ci.yml: `uv run pytest` (the fast suite), and `build-check`: `uv build` plus the
+#        `twine check` of the publish action that release.yml pins. hatchling is pinned in
+#        [build-system] requires. Bump it only through the Dependabot PR that runs this check.
 #      - commitlint.yml: every commit is a conventional commit
 #      - security-audit.yml: zizmor (workflow supply-chain lint) + pip-audit
 #      (runs when .github/**, pyproject.toml, or uv.lock change)
@@ -116,7 +118,14 @@ commit feat:/fix:/feat!: to main
 ```
 
 There is no separate `publish-pypi.yml` / `release: published` handoff — publish is a job
-in `release.yml`. Nothing is deployed: CI builds no Docker image and there is no hosted
+in `release.yml`.
+
+When the `publish` job fails, the tag and the GitHub Release exist, but PyPI does not have
+the version, and the `report-publish-failure` job opens an issue. Re-running the failed job
+does not pick up a fix, because a re-run uses the workflow file of the failed commit. Fix the
+cause on `main`, then dispatch the workflow from `main` with the tag:
+`gh workflow run release.yml -f tag=vX.Y.Z`. That run skips release-please and publishes
+the wheel built from the tag. Nothing is deployed: CI builds no Docker image and there is no hosted
 instance. Users run the server locally, or self-host it from the `Dockerfile`.
 
 One-time maintainer setup (see `release.yml` header): the `RELEASE_TOKEN` secret (PAT/App
