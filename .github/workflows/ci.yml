@@ -31,3 +31,37 @@ jobs:
 
       - name: Run the fast test suite
         run: uv run --frozen pytest -q
+
+  # Builds the sdist and the wheel as release.yml does and runs the `twine check` that
+  # pypa/gh-action-pypi-publish runs before it uploads. The action has no mode that
+  # skips the upload, so this job installs the action's own hash-locked requirements at
+  # the commit release.yml pins. A build-tool release that writes metadata the action
+  # rejects then fails here, not in the publish job after the tag exists.
+  build-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          version: "0.8.19"
+          enable-cache: false
+
+      - name: Build wheel + sdist
+        run: uv build
+
+      - name: Install the twine that the pinned publish action bundles
+        run: |
+          sha="$(grep -oE 'pypa/gh-action-pypi-publish@[0-9a-f]{40}' .github/workflows/release.yml | cut -d@ -f2)"
+          test -n "$sha"
+          curl -fsSL -o "$RUNNER_TEMP/publish-requirements.txt" \
+            "https://raw.githubusercontent.com/pypa/gh-action-pypi-publish/${sha}/requirements/runtime.txt"
+          # The action's image is python:3.13-slim.
+          uv venv --python 3.13 "$RUNNER_TEMP/publish-venv"
+          uv pip install --python "$RUNNER_TEMP/publish-venv" --require-hashes \
+            -r "$RUNNER_TEMP/publish-requirements.txt"
+
+      - name: Check the metadata as the publish action does
+        run: '"$RUNNER_TEMP/publish-venv/bin/twine" check dist/*'
