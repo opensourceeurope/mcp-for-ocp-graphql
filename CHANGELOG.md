@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/opensourceeurope/mcp-for-ocp-graphql/compare/v0.15.0...v0.16.0) (2026-12-15)
+
+
+### Continuous Integration
+
+* bump pypa/gh-action-pypi-publish to v1.14.3 for Metadata-Version 2.5 ([#75](https://github.com/opensourceeurope/mcp-for-ocp-graphql/issues/75)) ([afa6036](https://github.com/opensourceeurope/mcp-for-ocp-graphql/commit/afa603643dd54d055ac613105b665b1618d9d36d))
+
 ## [0.15.0](https://github.com/opensourceeurope/mcp-for-ocp-graphql/compare/v0.14.0...v0.15.0) (2026-11-05)
 
 
