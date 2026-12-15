@@ -61,3 +61,5 @@ The corpus is the six Open Collective GraphQL guides from [opencollective/graphq
 ## Releases
 
 Releases are automated with [release-please](https://github.com/googleapis/release-please) — no manual tagging or GitHub Release. Conventional-commit messages on `main` (`feat:` → minor, `fix:` → patch, `feat!`/`BREAKING CHANGE` → major) drive a rolling "release PR" that bumps `pyproject.toml` + the plugin's `plugin.json`, regenerates `CHANGELOG.md`, and syncs the plugin's `.mcp.json` pin. Merging that PR cuts the `vX.Y.Z` tag + GitHub Release and, in the same run, **publishes to PyPI** via trusted publishing. See [`.github/workflows/release.yml`](../.github/workflows/release.yml) (its header lists the one-time maintainer setup: `RELEASE_TOKEN`, branch protection, and the PyPI trusted publisher).
+
+When the PyPI publish fails, the workflow opens an issue, and the tag and the GitHub Release stay in place. A re-run of the failed job uses the old workflow file. Fix the cause on `main`, then publish the tag from `main` with `gh workflow run release.yml -f tag=vX.Y.Z`.
