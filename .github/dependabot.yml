@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # pyproject.toml pins hatchling in [build-system] requires, so a new hatchling
+  # reaches the release build only through this PR, where the build-check job in
+  # ci.yml runs the publish action's metadata check on it.
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-name: hatchling
+    commit-message:
+      prefix: chore
