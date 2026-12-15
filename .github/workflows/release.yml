@@ -151,3 +151,15 @@ jobs:
           gh issue create --repo "$GITHUB_REPOSITORY" \
             --title "PyPI publish failed for ${TAG}" \
             --body "The publish job of ${RUN_URL} failed, so ${TAG} is not on PyPI. Fix the cause on main, then publish the tag with: gh workflow run release.yml -f tag=${TAG}"
+
+  # A release may not show up in PyPI's JSON API right after the upload, so the check
+  # looks up each pin eight times, 20 seconds apart, before it reports a pin as missing.
+  check-plugin-pin:
+    needs: publish
+    if: ${{ !cancelled() && (needs.publish.result == 'success' || needs.publish.result == 'failure') }}
+    permissions:
+      contents: read
+      issues: write # plugin-pin-check.yml opens or closes the pin issue
+    uses: ./.github/workflows/plugin-pin-check.yml
+    with:
+      attempts: 8
