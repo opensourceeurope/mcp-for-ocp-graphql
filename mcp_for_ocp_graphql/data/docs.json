@@ -161,8 +161,8 @@
     "source_url": "https://github.com/opensourceeurope/mcp-for-ocp-graphql/blob/main/.opencrane/sources/local/collective.md"
   },
   {
-    "chunk_id": "ee20d3b7a8b9d13b17fc04ded2285f9f40937791e9ef378ffa1ec7c7dbd7f598",
-    "content": "# `community` query\n\nReturns `AccountCollection!`.\n\nReturn accounts that have interacted with a given account or host\n\nArguments: `account` (AccountReferenceInput), `host` (AccountReferenceInput!, required), `type` ([AccountType]), `searchTerm` (String), `relation` ([CommunityRelationType!]), `missingInformation` ([MissingInformationField!]), `orderBy` (OrderByInput), `totalContributed` (AmountRangeWithYearInput), `totalExpended` (AmountRangeWithYearInput), `limit` (Int!), `offset` (Int!).",
+    "chunk_id": "eee60565f8f3fa1023b71fbdbc2c8e046863cea08ae0eb68c85b4619bb027307",
+    "content": "# `community` query\n\nReturns `AccountCollection!`.\n\nReturn accounts that have interacted with a given account or host\n\nArguments: `account` (AccountReferenceInput), `host` (AccountReferenceInput!, required), `type` ([AccountType]), `searchTerm` (String), `relation` ([CommunityRelationType!]), `missingInformation` ([MissingInformationField!]), `isBlocked` (Boolean), `orderBy` (OrderByInput), `totalContributed` (AmountRangeWithYearInput), `totalExpended` (AmountRangeWithYearInput), `limit` (Int!), `offset` (Int!).",
     "source_name": "local",
     "source_file": ".opencrane/llmstxt/llms-full.txt",
     "source_url": "https://github.com/opensourceeurope/mcp-for-ocp-graphql/blob/main/.opencrane/sources/local/community.md"
