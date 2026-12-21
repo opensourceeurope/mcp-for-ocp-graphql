@@ -431,9 +431,9 @@
     "token_count": 41
   },
   {
-    "chunk_id": "ee20d3b7a8b9d13b17fc04ded2285f9f40937791e9ef378ffa1ec7c7dbd7f598",
+    "chunk_id": "eee60565f8f3fa1023b71fbdbc2c8e046863cea08ae0eb68c85b4619bb027307",
     "chunk_type": "prose",
-    "content": "# `community` query\n\nReturns `AccountCollection!`.\n\nReturn accounts that have interacted with a given account or host\n\nArguments: `account` (AccountReferenceInput), `host` (AccountReferenceInput!, required), `type` ([AccountType]), `searchTerm` (String), `relation` ([CommunityRelationType!]), `missingInformation` ([MissingInformationField!]), `orderBy` (OrderByInput), `totalContributed` (AmountRangeWithYearInput), `totalExpended` (AmountRangeWithYearInput), `limit` (Int!), `offset` (Int!).",
+    "content": "# `community` query\n\nReturns `AccountCollection!`.\n\nReturn accounts that have interacted with a given account or host\n\nArguments: `account` (AccountReferenceInput), `host` (AccountReferenceInput!, required), `type` ([AccountType]), `searchTerm` (String), `relation` ([CommunityRelationType!]), `missingInformation` ([MissingInformationField!]), `isBlocked` (Boolean), `orderBy` (OrderByInput), `totalContributed` (AmountRangeWithYearInput), `totalExpended` (AmountRangeWithYearInput), `limit` (Int!), `offset` (Int!).",
     "line_start": null,
     "metadata": {
       "breadcrumb_path": "`community` query",
@@ -441,7 +441,7 @@
     },
     "source_file": ".opencrane/llmstxt/llms-full.txt",
     "source_name": "local",
-    "token_count": 121
+    "token_count": 128
   },
   {
     "chunk_id": "9dadd7de502e197700f7d641445a5a4c4a3a676b2ff0e23851577b30ba744dad",
